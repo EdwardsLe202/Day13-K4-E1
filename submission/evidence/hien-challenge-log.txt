@@ -1,0 +1,15 @@
+Challenge log lines from data/logs.jsonl (PII đã redact, có correlation ID + enrichment).
+
+Representative slow request (worst agent latency):
+{"event":"request_received","correlation_id":"req-f3a5b850","feature":"monitoring","session_id":"k4-challenge-s02","user_id_hash":"cb22af258a5e","model":"claude-sonnet-4-5","env":"dev","payload":{"message_preview":"How should an engineer investigate tail latency?"},"ts":"2026-08-11T09:34:51.725389Z"}
+{"event":"response_sent","correlation_id":"req-f3a5b850","latency_ms":3883,"feature":"monitoring","session_id":"k4-challenge-s02","tokens_in":34,"tokens_out":102,"cost_usd":0.001632,"quality_score":0.9,"ts":"2026-08-11T09:34:55.629003Z"}
+
+All official challenge response_sent lines:
+req-f3a5b850  latency_ms=3883  session=k4-challenge-s02
+req-902884e0  latency_ms=3673  session=k4-challenge-s01
+req-846d9a6c  latency_ms=3564  session=k4-challenge-s05
+req-83ead744  latency_ms=3615  session=k4-challenge-s03
+req-5d9a73fb  latency_ms=3799  session=k4-challenge-s04
+
+Tất cả feature=monitoring, không có event request_failed / error_type.
+user_id thô không xuất hiện (chỉ user_id_hash).
