@@ -1,0 +1,14 @@
+Nhóm đã có traces trên Langfuse (evidence Hóa):
+- Danh sách: submission/evidence/trace-list.png  (≥10 traces, thực tế ~62)
+- Waterfall: submission/evidence/trace-waterfall.png
+  Trace name=run, duration ~2.65s (khớp rag_slow sleep 2.5s + LLM ~0.15s)
+  Metadata: prompt_name=day13-chat, prompt_label=production, prompt_version=1, prompt_source=langfuse
+- Prompt versions: submission/evidence/prompt-versions.png
+- Rollback: submission/evidence/prompt-rollback.png
+- Trace ID v1: faee3743dcab4a0da42f432384426225
+- Trace ID v2: 8161052ffeb75d10ff13c3de3eafbdd3
+
+Ánh xạ challenge run (2026-08-11T09:34:51Z) → trace:
+- Correlation ID chậm nhất: req-f3a5b850 (latency_ms=3883, feature=monitoring)
+- Span đáng chú ý trên waterfall nhóm: span "run" ~2.65s chiếm gần hết request — đúng bước retrieve trong LabAgent.run() trước FakeLLM
+- Máy điều tra challenge dùng key Langfuse local bị 401 nên 5 request challenge không xuất hiện trên project nhóm; dùng waterfall Hóa (cùng incident class rag_slow) + log/metric challenge làm bằng chứng 3 lớp

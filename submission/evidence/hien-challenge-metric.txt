@@ -1,0 +1,27 @@
+Challenge: day13-k4-observability-v1 | Cohort: K4
+Command: python scripts/inject_incident.py
+         python scripts/load_test.py --challenge --concurrency 5
+
+/health after enable:
+{"ok":true,"tracing_enabled":true,"incidents":{"rag_slow":true,"tool_fail":false,"cost_spike":false}}
+
+/metrics BEFORE challenge (process vừa restart, traffic=0):
+{"traffic":0,"latency_p50":0.0,"latency_p95":0.0,"latency_p99":0.0,"error_total":0,"error_rate_pct":0.0,"quality_avg":0.0}
+
+/metrics AFTER official challenge (5 requests, feature=monitoring):
+{"traffic":5,"latency_p50":3673.0,"latency_p95":3883.0,"latency_p99":3883.0,"avg_cost_usd":0.0022,"total_cost_usd":0.0109,"tokens_in_total":175,"tokens_out_total":689,"error_total":0,"error_rate_pct":0.0,"error_breakdown":{},"quality_avg":0.84}
+
+Load-test wall-clock (HTTP client, 5 concurrent):
+[200] req-902884e0 | monitoring | 18569.7ms
+[200] req-f3a5b850 | monitoring | 18570.6ms
+[200] req-846d9a6c | monitoring | 18569.6ms
+[200] req-83ead744 | monitoring | 18569.3ms
+[200] req-5d9a73fb | monitoring | 18568.8ms
+
+So sánh:
+- Baseline lab trước đó (không incident): P50/P95 ~150ms
+- Challenge: P95=3883ms > latency_threshold_ms=2000 trong challenge.json
+- Error rate = 0% (không phải tool_fail)
+- Cost/token không tăng đột biến (không phải cost_spike)
+
+Đông practice rag_slow (submission/evidence/dashboard-rag-slow.png): P95/P99=2651ms, error=0 — cùng hướng triệu chứng.
