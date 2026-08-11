@@ -6,8 +6,8 @@
 |---|---|
 | Tên nhóm | Day13-K4-E1 |
 | Repository | https://github.com/EdwardsLe202/Day13-K4-E1 |
-| Commit SHA cuối trên `main` | `b3f1c62` |
-| Nhánh report / incident | `feat/hien-incident-report` (SHA cập nhật sau khi merge commit này) |
+| Commit SHA cuối trên `main` | `f5d1d7b` |
+| Commit report / incident | [`7f71fd4`](https://github.com/EdwardsLe202/Day13-K4-E1/commit/7f71fd4) trên `feat/hien-incident-report` |
 
 | Thành viên | Vai trò |
 |---|---|
@@ -26,7 +26,7 @@
 | Số traces trên Langfuse | **≥ 10** (ảnh list khoảng 62) | [trace-list.png](evidence/trace-list.png) |
 | PII còn lộ | **0** | [pii-redaction.png](evidence/pii-redaction.png) |
 | Dashboard | **6/6 panel** hợp lệ | [validate-dashboard.txt](evidence/validate-dashboard.txt) |
-| `pytest` | 30 passed (evidence nhóm); 34 passed trên máy tích hợp sau khi merge | [tests.txt](evidence/tests.txt), [tests.png](evidence/tests.png), [hien-final-tests.txt](evidence/hien-final-tests.txt) |
+| `pytest` | 37 passed (sau test challenge/incident) | [tests.txt](evidence/tests.txt), [tests.png](evidence/tests.png), [hien-final-tests.txt](evidence/hien-final-tests.txt) |
 | Health | `ok: true` | [health.png](evidence/health.png) |
 
 Nguồn 6 panel: `data/logs.jsonl` theo [config/dashboard.yaml](../config/dashboard.yaml). Ảnh runtime: [dashboard-baseline.png](evidence/dashboard-baseline.png), [dashboard-rag-slow.png](evidence/dashboard-rag-slow.png).
@@ -95,45 +95,50 @@ Lệnh: `python scripts/inject_incident.py` rồi `python scripts/load_test.py -
 
 ### Bước 1 — Metrics (triệu chứng)
 
-Sau challenge, `/metrics` trên 5 request chính thức:
+Sau challenge (Langfuse nhóm bật), `/metrics` trên 5 request chính thức:
 
-- P50 = **3673ms**, P95/P99 = **3883ms** (vượt 2000ms; baseline không incident ~150ms)
+- P50 = **2650ms**, P95/P99 = **3766ms** (vượt 2000ms; baseline không incident ~150ms)
 - Traffic = 5, **error rate = 0%**
-- Cost trung bình = 0.0022 USD — không phải spike token
+- Cost trung bình = 0.0021 USD — không phải spike token
 
-Cùng hướng với dashboard practice: [dashboard-rag-slow.png](evidence/dashboard-rag-slow.png) (P95 = 2651ms, error = 0). Số liệu challenge: [hien-challenge-metric.txt](evidence/hien-challenge-metric.txt).
+Cùng hướng với dashboard practice: [dashboard-rag-slow.png](evidence/dashboard-rag-slow.png) (P95 = 2651ms, error = 0). Số liệu: [hien-challenge-metric.txt](evidence/hien-challenge-metric.txt).
 
 ### Bước 2 — Traces (khoanh vùng)
 
-Waterfall nhóm: [trace-waterfall.png](evidence/trace-waterfall.png). Span `run` ~**2.65s** chiếm gần hết request → chậm ở **retrieval**, không phải generation dài hay request fail.
+Trace **đúng request challenge chậm nhất**:
 
-Trace prompt (cùng hệ thống, đủ metadata version):
+| | |
+|---|---|
+| Trace ID | `b4f95d241e6affbacd774c4ceadaca75` |
+| Session | `k4-challenge-s01` |
+| Latency Langfuse | **3.766s** |
+| Prompt | `day13-chat` / `production` / v2 |
+| Ảnh waterfall | [hien-challenge-trace.png](evidence/hien-challenge-trace.png) (chụp từ UI) |
 
-- v1: `faee3743dcab4a0da42f432384426225`
-- v2: `8161052ffeb75d10ff13c3de3eafbdd3`
+Span `run` ~2.65–3.8s chiếm gần hết request → chậm ở **retrieval**, không phải generation dài hay request fail. Danh sách đủ 5 session challenge: [hien-challenge-trace.txt](evidence/hien-challenge-trace.txt). Waterfall prompt của Hóa: [trace-waterfall.png](evidence/trace-waterfall.png).
 
-Request challenge chậm nhất trên máy tích hợp: correlation ID `req-f3a5b850` (`latency_ms=3883`). Ghi chú ánh xạ: [hien-challenge-trace.txt](evidence/hien-challenge-trace.txt).
+Trace prompt version (Hóa): v1 `faee3743dcab4a0da42f432384426225` · v2 `8161052ffeb75d10ff13c3de3eafbdd3`.
 
 ### Bước 3 — Logs (chứng minh)
 
-Dòng `response_sent` khớp metric:
+Cùng request với trace trên:
 
 ```text
-correlation_id = req-f3a5b850
+correlation_id = req-1c85bbab
 feature        = monitoring
-session_id     = k4-challenge-s02
-user_id_hash   = cb22af258a5e
-latency_ms     = 3883
-ts             = 2026-08-11T09:34:55.629003Z
+session_id     = k4-challenge-s01
+user_id_hash   = f00ba60b3772
+latency_ms     = 3766
+ts             = 2026-08-11T10:05:57.270590Z
 ```
 
-Bốn request còn lại cùng feature, latency 3564–3799ms, không có `request_failed`. Chi tiết: [hien-challenge-log.txt](evidence/hien-challenge-log.txt).
+Bốn request còn lại cùng feature, latency 2650ms, không có `request_failed`. Chi tiết: [hien-challenge-log.txt](evidence/hien-challenge-log.txt).
 
 ### Kết luận
 
 | | |
 |---|---|
-| **Root cause** | Cờ `rag_slow`: `retrieve()` trong `app/mock_rag.py` gọi `time.sleep(2.5)`. Loại `cost_spike` vì cost không tăng; loại `tool_fail` vì không có lỗi. Ba lớp cùng kể một chuyện: P95 cao + error 0 → span retrieve dài → log `monitoring` chậm ~3.5–3.9s. |
+| **Root cause** | Cờ `rag_slow`: `retrieve()` trong `app/mock_rag.py` gọi `time.sleep(2.5)`. Loại `cost_spike` vì cost không tăng; loại `tool_fail` vì không có lỗi. Ba lớp cùng một request: P95=3766ms + error 0 → trace `b4f95d241e6affbacd774c4ceadaca75` (3.766s) → log `req-1c85bbab` `latency_ms=3766`. |
 | **Fix** | `python scripts/inject_incident.py --disable` → `rag_slow=false`. `/health` xác nhận incident đã tắt. |
 | **Phòng ngừa** | Timeout retrieve dưới SLO 3000ms; bật alert latency P95; luôn tách span RAG và LLM; không block retrieval vô hạn; canary latency theo `feature`. |
 
@@ -144,4 +149,4 @@ Bốn request còn lại cùng feature, latency 3564–3799ms, không có `reque
 | Lê Nguyễn Minh Quang | Correlation ID, metadata, redaction PII, validator log | [2f9b59d](https://github.com/EdwardsLe202/Day13-K4-E1/commit/2f9b59d) — `feat(logging): add correlation context and PII redaction`; evidence [12eb8e8](https://github.com/EdwardsLe202/Day13-K4-E1/commit/12eb8e8) | Phải xóa contextvars giữa các request và scrub PII **trước** khi ghi JSON. Thiếu bước này thì ID rò sang request sau hoặc PII lọt file. |
 | Trịnh Xuân Hóa | ≥10 traces, prompt `day13-chat` v1/v2, label và rollback | [51ef233](https://github.com/EdwardsLe202/Day13-K4-E1/commit/51ef233); evidence [3fc988b](https://github.com/EdwardsLe202/Day13-K4-E1/commit/3fc988b) | Label `production` / `candidate` cho phép rollback prompt mà không đổi code. Trace phải mang `prompt_name`, `prompt_label`, `prompt_version`. |
 | Lê Duy Đông | Metric percentile, 6 panel, SLO, 3 alert và runbook | [84d7ce1](https://github.com/EdwardsLe202/Day13-K4-E1/commit/84d7ce1) — `Metrics, Traces, Dashboard & Alerts` | Alert nên bám triệu chứng (P95, error rate, cost), không bám tên implementation như `rag_slow`. |
-| Trần Minh Hiển | Challenge chính thức, nối Metrics → Traces → Logs, report, kiểm thử tích hợp | Nhánh `feat/hien-incident-report`; [hien-challenge-metric.txt](evidence/hien-challenge-metric.txt), [hien-challenge-trace.txt](evidence/hien-challenge-trace.txt), [hien-challenge-log.txt](evidence/hien-challenge-log.txt), [hien-final-tests.txt](evidence/hien-final-tests.txt) | Kết luận chỉ vững khi **cùng một request** có metric, span và correlation ID. Đọc `incident` trong JSON không thay bằng chứng runtime. |
+| Trần Minh Hiển | Challenge chính thức, nối Metrics → Traces → Logs, report, test `challenge.json` / incident | [`7f71fd4`](https://github.com/EdwardsLe202/Day13-K4-E1/commit/7f71fd4); merge [`f5d1d7b`](https://github.com/EdwardsLe202/Day13-K4-E1/commit/f5d1d7b); [hien-challenge-metric.txt](evidence/hien-challenge-metric.txt), [hien-challenge-trace.txt](evidence/hien-challenge-trace.txt), [hien-challenge-log.txt](evidence/hien-challenge-log.txt), [hien-final-tests.txt](evidence/hien-final-tests.txt) | Kết luận chỉ vững khi **cùng một request** có metric, Trace ID và correlation ID. Đọc `incident` trong JSON không thay bằng chứng runtime. |

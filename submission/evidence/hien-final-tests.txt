@@ -1,23 +1,20 @@
 Date: 2026-08-11
-Branch: feat/hien-incident-report (merged origin/main @ b3f1c62)
+Branch: feat/hien-incident-report
+main SHA (report đã merge): f5d1d7b
+Hiển report commit: 7f71fd4
 
 python -m pytest -q
-34 passed, 2 warnings in 1.59s
-(warnings: FastAPI on_event deprecation)
+37 passed, 2 warnings
 
 python scripts/validate_dashboard.py
 HỢP LỆ: 6/6 panel có trong dashboard contract.
 
-python scripts/validate_logs.py  (toàn bộ data/logs.jsonl, gồm log cũ trước khi Quang merge)
-Estimated Score: 50/100
-- Unique correlation IDs: 7
-- PII leaks: 0
-- FAILED: missing required/enrichment trên record cũ (không có correlation_id / user_id_hash)
-- PASSED: correlation ID propagation, PII scrubbing
-5 request challenge mới đủ field (req-f3a5b850 ... req-5d9a73fb).
+python scripts/verify_langfuse.py
+Prompt day13-chat candidate=v2, production=v2
+Total traces >= 52 (sau challenge ~56)
 
-python scripts/inject_incident.py --disable
-200 {'ok': True, 'incidents': {'rag_slow': False, 'tool_fail': False, 'cost_spike': False}}
+Challenge inject + load_test --challenge --concurrency 5
+P95=3766ms, error=0, rồi inject --disable.
 
-config/challenge.json: không chỉnh sửa.
-.env / secret: không commit.
+config/challenge.json không chỉnh sửa.
+.env không commit.
