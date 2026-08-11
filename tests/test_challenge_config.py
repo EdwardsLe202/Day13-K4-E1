@@ -6,7 +6,8 @@ import unittest
 from pathlib import Path
 
 import app.challenge as challenge_config
-from app.challenge import load_challenge
+from app.challenge import REQUIRED_QUERY_FIELDS, load_challenge
+from app.incidents import STATE, disable, enable, status
 
 
 class ChallengeConfigTests(unittest.TestCase):
@@ -123,6 +124,35 @@ class ChallengeConfigTests(unittest.TestCase):
         ordered = challenge_config.ordered_queries(challenge)
 
         self.assertEqual([query["user_id"] for query in ordered], ["u1", "u3", "u2"])
+
+    def test_released_k4_challenge_file_loads_without_being_modified(self) -> None:
+        challenge = load_challenge("config/challenge.json")
+
+        self.assertEqual(challenge.cohort, "K4")
+        self.assertTrue(challenge.challenge_id.strip())
+        self.assertIn(challenge.incident, STATE)
+        self.assertGreater(challenge.latency_threshold_ms, 0)
+        self.assertGreaterEqual(len(challenge.queries), 1)
+        self.assertTrue(challenge.affected_feature.strip())
+        for query in challenge.queries:
+            self.assertEqual(set(query), REQUIRED_QUERY_FIELDS)
+            self.assertTrue(all(value.strip() for value in query.values()))
+
+    def test_official_resolve_incident_reads_released_file(self) -> None:
+        self.assertEqual(challenge_config.resolve_incident(None), load_challenge().incident)
+
+    def test_incident_flags_can_be_toggled_and_reset(self) -> None:
+        original = status()
+        try:
+            enable("rag_slow")
+            self.assertTrue(status()["rag_slow"])
+            disable("rag_slow")
+            self.assertFalse(status()["rag_slow"])
+            with self.assertRaises(KeyError):
+                enable("not_a_real_incident")
+        finally:
+            for name, enabled in original.items():
+                enable(name) if enabled else disable(name)
 
 
 if __name__ == "__main__":
