@@ -4,13 +4,18 @@ import sys
 from pathlib import Path
 
 LOG_PATH = Path("data/logs.jsonl")
-REQUIRED_FIELDS = {"ts", "level", "service", "event", "correlation_id"}
-ENRICHMENT_FIELDS = {"user_id_hash", "session_id", "feature", "model"}
+REQUIRED_FIELDS = {"ts", "level", "service", "event"}
+ENRICHMENT_FIELDS = {"user_id_hash", "session_id", "feature", "model", "env"}
+CORRELATION_ID_PATTERN = re.compile(r"^req-[0-9a-f]{8}$")
 PII_DETECTORS = {
     "email": re.compile(r"[\w.-]+@[\w.-]+\.\w+"),
     "phone_vn": re.compile(r"(?<!\d)(?:\+84|0)(?:[ .-]?\d){9}(?!\d)"),
     "cccd": re.compile(r"\b\d{12}\b"),
     "credit_card": re.compile(r"\b\d{4}[- ]?\d{4}[- ]?\d{4}[- ]?\d{4}\b"),
+    "passport_vn": re.compile(r"(?i)\b(?:[a-z]\d{7}|[a-z]{2}\d{7})\b"),
+    "address_vn": re.compile(
+        r"(?i)\b(?:địa\s*chỉ|dia\s*chi|address)\s*[:：]\s*[^\n;]{4,120}"
+    ),
 }
 
 def main() -> None:
@@ -39,12 +44,15 @@ def main() -> None:
 
     for rec in records:
         # Check required fields (global)
-        if not {"ts", "level", "event"}.issubset(rec.keys()):
+        if not REQUIRED_FIELDS.issubset(rec.keys()):
             missing_required += 1
             
         # Context-specific checks for API requests
         if rec.get("service") == "api":
-            if "correlation_id" not in rec or rec.get("correlation_id") == "MISSING":
+            correlation_id = rec.get("correlation_id")
+            if not isinstance(correlation_id, str) or not CORRELATION_ID_PATTERN.fullmatch(
+                correlation_id
+            ):
                 missing_required += 1
             
             if not ENRICHMENT_FIELDS.issubset(rec.keys()):
@@ -62,7 +70,7 @@ def main() -> None:
 
         # Collect correlation IDs
         cid = rec.get("correlation_id")
-        if cid and cid != "MISSING":
+        if isinstance(cid, str) and CORRELATION_ID_PATTERN.fullmatch(cid):
             correlation_ids.add(cid)
 
     print("--- Lab Verification Results ---")
