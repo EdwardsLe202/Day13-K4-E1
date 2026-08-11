@@ -4,13 +4,16 @@ slis:
   latency_p95_ms:
     objective: 3000
     target: 99.5
-    note: Replace with your group's target
+    note: "P95 dưới 3 giây giữ trải nghiệm chat tương tác; ngân sách lỗi là 0.5% trong cửa sổ 28 ngày."
   error_rate_pct:
     objective: 2
     target: 99.0
+    note: "Tỷ lệ request thất bại không quá 2%; đủ chặt để phát hiện lỗi diện rộng nhưng tránh nhiễu từ lỗi thoáng qua."
   daily_cost_usd:
     objective: 2.5
     target: 100.0
+    note: "Ngân sách 2.50 USD/ngày phù hợp lưu lượng lab và giúp phát hiện token hoặc model usage tăng bất thường."
   quality_score_avg:
     objective: 0.75
     target: 95.0
+    note: "Quality proxy trung bình từ 0.75 trở lên để cảnh báo khi retrieval hoặc câu trả lời suy giảm rõ rệt."

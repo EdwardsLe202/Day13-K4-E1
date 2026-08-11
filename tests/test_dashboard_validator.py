@@ -33,6 +33,20 @@ def test_repository_dashboard_contract_is_valid() -> None:
     assert "6/6 panel" in result.stdout
 
 
+def test_dashboard_panels_cover_the_required_observability_signals() -> None:
+    payload = yaml.safe_load(
+        (REPO_ROOT / "config" / "dashboard.yaml").read_text(encoding="utf-8")
+    )
+    panels = {panel["id"]: panel for panel in payload["dashboard"]["panels"]}
+
+    assert panels["latency"]["aggregations"] == ["p50", "p95", "p99"]
+    assert panels["traffic"]["aggregations"] == ["count", "rate_per_minute"]
+    assert panels["errors"]["aggregations"] == ["error_rate_pct", "count_by_value"]
+    assert panels["cost"]["fields"] == ["cost_usd"]
+    assert panels["tokens"]["fields"] == ["tokens_in", "tokens_out"]
+    assert panels["quality"]["fields"] == ["quality_score"]
+
+
 def test_validator_rejects_panel_without_threshold(tmp_path: Path) -> None:
     payload = yaml.safe_load(
         (REPO_ROOT / "config" / "dashboard.yaml").read_text(encoding="utf-8")

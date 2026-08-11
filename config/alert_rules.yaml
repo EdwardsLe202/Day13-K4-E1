@@ -1,19 +1,19 @@
 alerts:
-  - name: TODO_alert_1
-    severity: TODO
-    condition: TODO
+  - name: Chat latency SLO breach
+    severity: warning
+    condition: "P95 response latency > 3000 ms for 10 minutes"
     type: symptom-based
-    owner: TODO
-    runbook: docs/alerts.md#alert-1
-  - name: TODO_alert_2
-    severity: TODO
-    condition: TODO
+    owner: AI Platform on-call
+    runbook: docs/alerts.md#chat-latency-slo-breach
+  - name: Chat request failures above SLO
+    severity: critical
+    condition: "Request failure rate > 2% for 5 minutes"
     type: symptom-based
-    owner: TODO
-    runbook: docs/alerts.md#alert-2
-  - name: TODO_alert_3
-    severity: TODO
-    condition: TODO
+    owner: AI Platform on-call
+    runbook: docs/alerts.md#chat-request-failures-above-slo
+  - name: Daily AI cost budget burn
+    severity: warning
+    condition: "Cumulative response cost > 2.50 USD in the current UTC day"
     type: symptom-based
-    owner: TODO
-    runbook: docs/alerts.md#alert-3
+    owner: AI Platform owner
+    runbook: docs/alerts.md#daily-ai-cost-budget-burn
