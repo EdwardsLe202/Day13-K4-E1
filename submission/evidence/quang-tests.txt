@@ -1,0 +1,7 @@
+Command:
+python -m pytest -q
+
+Result:
+30 passed, 2 deprecation warnings in 3.64s
+
+The warnings are FastAPI on_event deprecation notices and do not affect the test result.
